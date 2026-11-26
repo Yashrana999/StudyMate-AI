@@ -78,11 +78,11 @@ def app_page():
 
 pages = [
     st.Page(app_page, title="Home", default=True),
-    st.Page("pages/Upload.py", title="Upload"),
-    st.Page("pages/Summary.py", title="Summary"),
-    st.Page("pages/Ask_AI.py", title="Ask AI"),
-    st.Page("pages/Quiz.py", title="Quiz"),
-    st.Page("pages/Reflection.py", title="Reflection"),
+    st.Page("Upload.py", title="Upload"),
+    st.Page("Summary.py", title="Summary"),
+    st.Page("Ask_AI.py", title="Ask AI"),
+    st.Page("Quiz.py", title="Quiz"),
+    st.Page("Reflection.py", title="Reflection"),
 ]
 
 navigation = st.navigation(pages)
