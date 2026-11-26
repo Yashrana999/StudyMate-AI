@@ -1,4 +1,4 @@
-import fitz  # PyMuPDF
+import fitz
 from pathlib import Path
 
 
@@ -9,28 +9,22 @@ class PDFLoader:
     """
 
     def extract_text(self, pdf_path: str) -> str:
-        """
-        Extract all text from a PDF file.
-
-        Args:
-            pdf_path (str): Path to the PDF
-
-        Returns:
-            str: Extracted text
-        """
+        """Extract text from a PDF file efficiently."""
 
         path = Path(pdf_path)
 
         if not path.exists():
-            raise FileNotFoundError(f"File not found: {pdf_path}")
+            raise FileNotFoundError(
+                f"File not found: {pdf_path}"
+            )
 
-        document = fitz.open(pdf_path)
+        text_parts = []
 
-        text = ""
+        with fitz.open(pdf_path) as document:
+            for page in document:
+                page_text = page.get_text()
 
-        for page in document:
-            text += page.get_text()
+                if page_text:
+                    text_parts.append(page_text)
 
-        document.close()
-
-        return text
+        return "\n".join(text_parts)

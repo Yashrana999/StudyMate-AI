@@ -40,14 +40,8 @@ class DocumentService:
         return file_path
 
     def get_page_count(self, file_path):
-
-        pdf = fitz.open(file_path)
-
-        page_count = len(pdf)
-
-        pdf.close()
-
-        return page_count
+        with fitz.open(file_path) as pdf:
+            return len(pdf)
 
     def process(self, uploaded_file):
 
@@ -64,42 +58,45 @@ class DocumentService:
         chunks = self.chunker.split_text(text)
 
         if len(chunks) == 0:
-
             return {
                 "success": False,
                 "message": "No text could be extracted from the PDF."
             }
 
-        # Generate embeddings
-        embeddings = self.embedding_model.encode(chunks)
-
-        # IMPORTANT:
-        # Remove previously uploaded document
+        # Remove previously uploaded documents
         self.vector_store.clear_collection()
 
-        # Generate IDs
-        ids = [
-            f"chunk_{i}"
-            for i in range(len(chunks))
-        ]
+        # Process embeddings in batches
+        batch_size = 16
 
-        # Store new document
-        self.vector_store.add_documents(
-            ids=ids,
-            embeddings=embeddings.tolist(),
-            documents=chunks
-        )
+        for start in range(0, len(chunks), batch_size):
+            end = start + batch_size
+
+            batch_chunks = chunks[start:end]
+
+            # Generate embeddings for current batch
+            embeddings = self.embedding_model.encode(batch_chunks)
+
+            # Generate IDs
+            batch_ids = [
+                f"chunk_{i}"
+                for i in range(start, min(end, len(chunks)))
+            ]
+
+            # Store current batch
+            self.vector_store.add_documents(
+                ids=batch_ids,
+                embeddings=embeddings.tolist(),
+                documents=batch_chunks
+            )
+
+            # Release temporary embedding memory
+            del embeddings
 
         return {
-
             "success": True,
-
             "file_name": uploaded_file.name,
-
             "pages": page_count,
-
             "chunks": len(chunks),
-
             "database": CHROMA_DB_PATH
-
         }

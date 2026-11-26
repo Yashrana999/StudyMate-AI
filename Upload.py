@@ -43,82 +43,66 @@ if SESSION_DOCUMENT in st.session_state:
         with col2:
             st.metric(
                 "Pages",
-                st.session_state.get(
-                    SESSION_PAGE_COUNT,
-                    "-"
-                )
+                st.session_state.get(SESSION_PAGE_COUNT, "-")
             )
 
         with col3:
             st.metric(
                 "Chunks",
-                st.session_state.get(
-                    SESSION_CHUNK_COUNT,
-                    "-"
-                )
+                st.session_state.get(SESSION_CHUNK_COUNT, "-")
             )
+
+# ----------------------------------------
+# PDF Upload
+# ----------------------------------------
 
 uploaded_file = st.file_uploader(
     "Select PDF",
     type=["pdf"]
 )
 
+# ----------------------------------------
+# Process Document
+# ----------------------------------------
+
 if uploaded_file:
 
-    service = DocumentService()
+    process_button = st.button(
+        "Process PDF",
+        type="primary",
+        use_container_width=True
+    )
 
-    with st.spinner("Processing document..."):
+    if process_button:
 
-        result = service.process(uploaded_file)
+        try:
 
-    if result["success"]:
+            with st.spinner("Processing document..."):
 
-        st.session_state[SESSION_DOCUMENT] = result["file_name"]
+                service = DocumentService()
 
-        st.session_state[SESSION_PAGE_COUNT] = result.get(
-            "pages",
-            "-"
-        )
+                result = service.process(uploaded_file)
 
-        st.session_state[SESSION_CHUNK_COUNT] = result["chunks"]
+            if result["success"]:
 
-        # ----------------------------------------
-        # NEW
-        # Mark document as uploaded for this session
-        # ----------------------------------------
-        st.session_state.document_uploaded = True
+                st.session_state[SESSION_DOCUMENT] = result["file_name"]
 
-        st.success("Document processed successfully.")
-
-        st.divider()
-
-        with st.container(border=True):
-
-            st.subheader("Document Information")
-
-            col1, col2, col3 = st.columns(3)
-
-            with col1:
-
-                st.metric(
-                    "Document",
-                    result["file_name"]
+                st.session_state[SESSION_PAGE_COUNT] = result.get(
+                    "pages", "-"
                 )
 
-            with col2:
+                st.session_state[SESSION_CHUNK_COUNT] = result["chunks"]
 
-                st.metric(
-                    "Pages",
-                    result.get("pages", "-")
-                )
+                st.session_state.document_uploaded = True
 
-            with col3:
+                st.success("Document processed successfully!")
 
-                st.metric(
-                    "Chunks",
-                    result["chunks"]
-                )
+                st.rerun()
 
-    else:
+            else:
 
-        st.error(result["message"])
+                st.error(result["message"])
+
+        except Exception as e:
+
+            st.error(f"Document processing failed: {e}")
